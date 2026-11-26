@@ -69,6 +69,11 @@ bool parse_header_line(const std::string &line, Request &request) {
     } else if (key == "Host") {
       request.header.host = value;
       request.host = value;
+    } else if (key == "Connection") {
+      if (!request.header.connection.empty()) {
+        request.header.connection += ", ";
+      }
+      request.header.connection += value;
     }
 
     if (end == std::string::npos) {
@@ -120,6 +125,11 @@ void parse_http_request(HttpParserState &parser_state, const std::string &raw_re
 
   remaining = remaining.substr(header_end_pos + 4);
   parser_state = HttpParserState::BODY;
+
+  if (!request.header.content_length.empty() &&
+      remaining.size() < std::stoul(request.header.content_length)) {
+    return;
+  }
 
   if (!parse_body(remaining, request)) {
     parser_state = HttpParserState::ERROR;

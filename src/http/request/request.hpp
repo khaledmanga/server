@@ -15,6 +15,7 @@ struct RequestHeader {
   std::string content_type;
   std::string content_length;
   std::string host;
+  std::string connection;
 };
 
 struct RequestBody {

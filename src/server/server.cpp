@@ -108,6 +108,9 @@ void Server::handle_connections() {
       }
       if (client.socket_fd != -1 && (ready_events & EPOLLOUT)) {
         client.handle_write();
+        if (client.socket_fd != -1 && client.write_buffer.empty() && !client.read_buffer.empty()) {
+          client.handle_read();
+        }
       }
       if (client.socket_fd != -1 && (ready_events & (EPOLLERR | EPOLLHUP))) {
         close(client.socket_fd);

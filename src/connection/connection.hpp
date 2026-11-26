@@ -17,6 +17,7 @@ public:
   Response response;
   const Router &router;
   const Logger &logger;
+  bool should_close;
 
   std::string read_buffer;
   std::string write_buffer;

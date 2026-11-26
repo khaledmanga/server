@@ -23,6 +23,12 @@ std::string Response::serialize() {
   response += std::to_string(content.size());
   response += "\r\n";
 
+  if (!header.connection.empty()) {
+    response += "Connection: ";
+    response += header.connection;
+    response += "\r\n";
+  }
+
   response += "\r\n";
   response += content;
 

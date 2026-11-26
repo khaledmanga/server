@@ -17,6 +17,7 @@ struct Header {
   std::string host;
   std::string user_agent;
   std::string accept;
+  std::string connection;
 };
 
 struct Body {
