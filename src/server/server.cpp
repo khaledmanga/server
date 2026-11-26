@@ -21,9 +21,7 @@ void update_to_epoll(int epfd, int fd, uint32_t events) {
   epoll_ctl(epfd, EPOLL_CTL_MOD, fd, &ev);
 }
 
-void delete_from_epoll(int epfd, int fd) {
-  epoll_ctl(epfd, EPOLL_CTL_DEL, fd, nullptr);
-}
+void delete_from_epoll(int epfd, int fd) { epoll_ctl(epfd, EPOLL_CTL_DEL, fd, nullptr); }
 
 Server::Server(int port) : port(port), server_fd(-1) {
   this->epoll_fd = epoll_create1(EPOLL_CLOEXEC);
@@ -35,7 +33,7 @@ Server::~Server() {
     close(server_fd);
   }
 
-  if(this->epoll_fd != -1) {
+  if (this->epoll_fd != -1) {
     close(this->epoll_fd);
   }
 }
@@ -78,7 +76,7 @@ void Server::handle_connections() {
   this->running_event_loop = true;
   std::vector<struct epoll_event> events(2048);
 
-  while(this->running_event_loop) {
+  while (this->running_event_loop) {
     int num_ready = epoll_wait(this->epoll_fd, events.data(), static_cast<int>(events.size()), -1);
     if (num_ready < 0) {
       if (errno == EINTR) {
@@ -88,11 +86,11 @@ void Server::handle_connections() {
       continue;
     }
 
-    for(int i = 0; i < num_ready; ++i) {
+    for (int i = 0; i < num_ready; ++i) {
       const int fd = events[i].data.fd;
       const uint32_t ready_events = events[i].events;
 
-      if(fd == this->server_fd) {
+      if (fd == this->server_fd) {
         this->accept_connection();
         continue;
       }
@@ -111,13 +109,14 @@ void Server::handle_connections() {
         if (ready_events & EPOLLIN) {
           connection->handle_read();
         }
+        
         if (connection->socket_fd != -1 && (ready_events & EPOLLOUT)) {
           connection->handle_write();
-          if (connection->socket_fd != -1 && connection->write_buffer.empty() &&
-              !connection->read_buffer.empty()) {
+          if (connection->socket_fd != -1 && connection->write_buffer.empty() && !connection->read_buffer.empty()) {
             connection->handle_read();
           }
         }
+
         if (connection->socket_fd != -1 && (ready_events & (EPOLLERR | EPOLLHUP))) {
           close(connection->socket_fd);
           connection->socket_fd = -1;
@@ -133,8 +132,7 @@ void Server::handle_connections() {
           return;
         }
 
-        const uint32_t events = EPOLLIN | EPOLLONESHOT |
-                                (connection->write_buffer.empty() ? 0 : EPOLLOUT);
+        const uint32_t events = EPOLLIN | EPOLLONESHOT | (connection->write_buffer.empty() ? 0 : EPOLLOUT);
         update_to_epoll(this->epoll_fd, fd, events);
       });
     }

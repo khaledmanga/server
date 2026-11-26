@@ -6,7 +6,7 @@
 #include <string>
 #include <unistd.h>
 
-Connection::Connection(int socket_fd, const Router &router, const Logger& logger)
+Connection::Connection(int socket_fd, const Router &router, const Logger &logger)
     : response(StatusLine("HTTP/1.1", 200, "OK"), Header{}, Body{}), socket_fd(socket_fd), router(router), logger(logger), should_close(false) {}
 
 Connection::~Connection() {

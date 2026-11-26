@@ -3,22 +3,22 @@
 
 #include "connection/connection.hpp"
 #include "include/error/error.hpp"
-#include "router/router.hpp"
 #include "logger/logger.hpp"
+#include "router/router.hpp"
 #include "thread_pool/thread_pool.hpp"
 #include <arpa/inet.h>
-#include <memory>
-#include <netinet/in.h>
-#include <sys/socket.h>
-#include <unistd.h>
-#include <vector>
-#include <fcntl.h>
-#include <sys/epoll.h>
 #include <cstdlib>
 #include <cstring>
+#include <fcntl.h>
 #include <iostream>
+#include <memory>
 #include <mutex>
+#include <netinet/in.h>
+#include <sys/epoll.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <unordered_map>
+#include <vector>
 
 class Server {
 public:
