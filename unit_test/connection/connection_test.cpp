@@ -75,7 +75,7 @@ TEST(ConnectionTest, ProcessesPipelinedRequestsWithoutDroppingTrailingBytes) {
   Connection connection(sockets[0], router, logger);
   connection.read_buffer =
       "POST /first HTTP/1.1\r\nContent-Length: 4\r\n\r\ndata"
-      "GET /second HTTP/1.1\r\n\r\n";
+      "GET /second HTTP/1.1\r\nHost: localhost\r\n\r\n";
 
   connection.handle_read();
 
