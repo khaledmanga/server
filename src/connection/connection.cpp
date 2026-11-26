@@ -34,6 +34,8 @@ void Connection::handle_read() {
 
       if (parser_state == HttpParserState::ERROR) {
         server_error::perror(server_error::Error{server_error::ErrorCode::INVALID_REQUEST, "Invalid HTTP request", 0});
+        close(socket_fd);
+        socket_fd = -1;
         return;
       }
 
@@ -46,6 +48,8 @@ void Connection::handle_read() {
       }
       if (bytes_read < 0) {
         server_error::perror(server_error::Error{server_error::ErrorCode::READ_FAILED, "Failed to read from socket", errno});
+        close(socket_fd);
+        socket_fd = -1;
         return;
       }
       if (bytes_read == 0) {
@@ -108,6 +112,8 @@ void Connection::handle_write() {
       }
 
       server_error::perror(server_error::Error{server_error::ErrorCode::WRITE_FAILED, "Failed to write to socket", errno});
+      close(socket_fd);
+      socket_fd = -1;
       return;
     }
 

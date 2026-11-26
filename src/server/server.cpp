@@ -25,7 +25,6 @@ void delete_from_epoll(int epfd, int fd) {
   epoll_ctl(epfd, EPOLL_CTL_DEL, fd, nullptr);
 }
 
-
 Server::Server(int port) : port(port), server_fd(-1) {
   this->epoll_fd = epoll_create1(EPOLL_CLOEXEC);
   this->running_event_loop = false;
@@ -77,9 +76,10 @@ void Server::listen_socket() {
 
 void Server::handle_connections() {
   this->running_event_loop = true;
+  std::vector<struct epoll_event> events(2048);
 
   while(this->running_event_loop) {
-    int num_ready = epoll_wait(this->epoll_fd, this->events.data(), 2048, -1);
+    int num_ready = epoll_wait(this->epoll_fd, events.data(), static_cast<int>(events.size()), -1);
     if (num_ready < 0) {
       if (errno == EINTR) {
         continue;
@@ -89,45 +89,54 @@ void Server::handle_connections() {
     }
 
     for(int i = 0; i < num_ready; ++i) {
-      const int fd = this->events[i].data.fd;
-      const uint32_t ready_events = this->events[i].events;
+      const int fd = events[i].data.fd;
+      const uint32_t ready_events = events[i].events;
 
       if(fd == this->server_fd) {
         this->accept_connection();
         continue;
       }
 
-      auto connection = this->connections.find(fd);
-      if (connection == this->connections.end()) {
-        continue;
-      }
-
-      Connection &client = *connection->second;
-      if (ready_events & EPOLLIN) {
-        client.handle_read();
-      }
-      if (client.socket_fd != -1 && (ready_events & EPOLLOUT)) {
-        client.handle_write();
-        if (client.socket_fd != -1 && client.write_buffer.empty() && !client.read_buffer.empty()) {
-          client.handle_read();
+      std::shared_ptr<Connection> connection;
+      {
+        std::lock_guard<std::mutex> lock(this->connections_mutex);
+        auto current = this->connections.find(fd);
+        if (current == this->connections.end()) {
+          continue;
         }
-      }
-      if (client.socket_fd != -1 && (ready_events & (EPOLLERR | EPOLLHUP))) {
-        close(client.socket_fd);
-        client.socket_fd = -1;
+        connection = current->second;
       }
 
-      if (client.socket_fd == -1) {
-        delete_from_epoll(this->epoll_fd, fd);
-        this->connections.erase(connection);
-        continue;
-      }
+      this->thread_pool.enqueue([this, fd, ready_events, connection] {
+        if (ready_events & EPOLLIN) {
+          connection->handle_read();
+        }
+        if (connection->socket_fd != -1 && (ready_events & EPOLLOUT)) {
+          connection->handle_write();
+          if (connection->socket_fd != -1 && connection->write_buffer.empty() &&
+              !connection->read_buffer.empty()) {
+            connection->handle_read();
+          }
+        }
+        if (connection->socket_fd != -1 && (ready_events & (EPOLLERR | EPOLLHUP))) {
+          close(connection->socket_fd);
+          connection->socket_fd = -1;
+        }
 
-      if (!client.write_buffer.empty()) {
-        update_to_epoll(this->epoll_fd, fd, EPOLLIN | EPOLLOUT);
-      } else {
-        update_to_epoll(this->epoll_fd, fd, EPOLLIN);
-      }
+        if (connection->socket_fd == -1) {
+          delete_from_epoll(this->epoll_fd, fd);
+          std::lock_guard<std::mutex> lock(this->connections_mutex);
+          auto current = this->connections.find(fd);
+          if (current != this->connections.end() && current->second == connection) {
+            this->connections.erase(current);
+          }
+          return;
+        }
+
+        const uint32_t events = EPOLLIN | EPOLLONESHOT |
+                                (connection->write_buffer.empty() ? 0 : EPOLLOUT);
+        update_to_epoll(this->epoll_fd, fd, events);
+      });
     }
   }
 }
@@ -150,8 +159,12 @@ void Server::accept_connection() {
     }
 
     set_nonblocking(client_socket);
-    add_to_epoll(this->epoll_fd, client_socket, EPOLLIN);
-    this->connections[client_socket] = std::make_unique<Connection>(client_socket, router, logger);
+    auto connection = std::make_shared<Connection>(client_socket, router, logger);
+    {
+      std::lock_guard<std::mutex> lock(this->connections_mutex);
+      this->connections[client_socket] = connection;
+    }
+    add_to_epoll(this->epoll_fd, client_socket, EPOLLIN | EPOLLONESHOT);
   }
 }
 

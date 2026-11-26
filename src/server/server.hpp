@@ -5,18 +5,20 @@
 #include "include/error/error.hpp"
 #include "router/router.hpp"
 #include "logger/logger.hpp"
+#include "thread_pool/thread_pool.hpp"
 #include <arpa/inet.h>
 #include <memory>
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
-#include <unordered_map>
 #include <vector>
 #include <fcntl.h>
 #include <sys/epoll.h>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <mutex>
+#include <unordered_map>
 
 class Server {
 public:
@@ -24,10 +26,11 @@ public:
   int server_fd;
   int running_event_loop;
   int epoll_fd;
-  std::vector<struct epoll_event> events = std::vector<struct epoll_event>(2048);
-  std::unordered_map<int, std::unique_ptr<Connection>> connections;
+  std::unordered_map<int, std::shared_ptr<Connection>> connections;
+  std::mutex connections_mutex;
   Router router;
   Logger logger;
+  ThreadPool thread_pool{4};
 
   Server(int port);
   ~Server();
