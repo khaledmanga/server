@@ -32,6 +32,8 @@ Improving request processing throughput and resource utilization.
 - [X] Thread pool implementation
 - [ ] Asynchronous request processing
 - [ ] Task queue management
+-   [X] Basic
+-   [ ] Boundary Queue
 - [ ] Backpressure handling
 - [ ] Memory allocation optimization
 - [ ] Lock contention analysis
