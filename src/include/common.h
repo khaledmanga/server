@@ -1,5 +1,5 @@
-#ifndef INCLUDE_COMMON_HPP
-#define INCLUDE_COMMON_HPP
+#ifndef SERVER_COMMON_H
+#define SERVER_COMMON_H
 
 #include "http/request/request.hpp"
 #include "http/response/response.hpp"

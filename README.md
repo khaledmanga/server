@@ -1,3 +1,24 @@
+# Build the server library
+
+`server_core` is built as a separate static library and can be installed as a
+CMake package:
+
+```sh
+cmake -S . -B build -DSERVER_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX=/path/to/install
+cmake --build build
+cmake --install build
+```
+
+Use it from another CMake project with:
+
+```cmake
+find_package(Server CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE Server::core)
+```
+
+Set `CMAKE_PREFIX_PATH` to the installation prefix when configuring the
+consumer. Public server headers are available under `server/`.
+
 ## 1. Core Networking
 
 Fundamentals of TCP networking and event-driven I/O.

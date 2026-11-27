@@ -45,9 +45,9 @@ TEST(RouteTest, RejectsDifferentStaticSegment) {
 
 TEST(RouteTest, MatchesDynamicSegment) {
   Handler handler = [](Request &, Response &) {};
-  Route route("/echo/abc?x=1", HTTP_METHOD::GET, handler);
+  Route route("/echo/:id?x=1", HTTP_METHOD::GET, handler);
 
-  EXPECT_TRUE(route.match("/echo/:id?x=1", HTTP_METHOD::GET, handler));
+  EXPECT_TRUE(route.match("/echo/abc?x=1", HTTP_METHOD::GET, handler));
 }
 
 TEST(RouteTest, StreamsParametersAndSegments) {
@@ -84,13 +84,31 @@ TEST(RouterTest, RegistersEachHttpMethodAndInvokesHandler) {
   router.routes.at("/get?x=1")->handler(request, response);
 }
 
+TEST(RouterTest, RegistersMultipleMethodsForSamePath) {
+  Router router;
+  router.GET("/users", [](Request &, Response &) {});
+  router.POST("/users", [](Request &, Response &) {});
+
+  ASSERT_EQ(router.routes.size(), 2);
+  HTTP_METHOD get_method = HTTP_METHOD::GET;
+  HTTP_METHOD post_method = HTTP_METHOD::POST;
+  Handler handler;
+
+  Route *get_route = router.match("/users", get_method, handler);
+  Route *post_route = router.match("/users", post_method, handler);
+  ASSERT_NE(get_route, nullptr);
+  ASSERT_NE(post_route, nullptr);
+  EXPECT_EQ(get_route->method, HTTP_METHOD::GET);
+  EXPECT_EQ(post_route->method, HTTP_METHOD::POST);
+}
+
 TEST(RouterTest, FindsMatchingRoute) {
   Handler handler = [](Request &, Response &) {};
   Router router;
   router.GET("/echo/:id?x=1", handler);
   HTTP_METHOD method = HTTP_METHOD::GET;
 
-  Route *matched = router.match("/echo/:id?x=1", method, handler);
+  Route *matched = router.match("/echo/123?x=1", method, handler);
 
   ASSERT_NE(matched, nullptr);
   EXPECT_EQ(matched->path, "/echo/:id?x=1");

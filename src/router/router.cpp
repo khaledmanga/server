@@ -1,5 +1,20 @@
 #include "router.hpp"
 
+#include <utility>
+
+namespace {
+
+void add_route(Router &router, const std::string &path, HTTP_METHOD method, Handler handler) {
+  std::string key = path;
+  const auto existing = router.routes.find(key);
+  if (existing != router.routes.end() && existing->second->method != method) {
+    key += "#" + to_string(method);
+  }
+  router.routes[key] = std::make_unique<Route>(path, method, std::move(handler));
+}
+
+} // namespace
+
 Route::Route(const std::string &path, HTTP_METHOD method, Handler handler) : path(path), method(method), handler(handler) { parse(path); }
 
 void Route::parse_params(std::string params_line) {
@@ -54,7 +69,7 @@ bool Route::match(const std::string &path, HTTP_METHOD method, Handler handler) 
   }
 
   for (size_t pos = 0; pos < this->segments.size(); ++pos) {
-    if (route.segments[pos][0] == ':') {
+    if (!this->segments[pos].empty() && this->segments[pos][0] == ':') {
       continue;
     }
 
@@ -92,7 +107,18 @@ Route *Router::match(const std::string &path, HTTP_METHOD &method, Handler &hand
   return nullptr;
 }
 
-void Router::GET(const std::string &path, Handler handler) { this->routes[path] = std::make_unique<Route>(path, HTTP_METHOD::GET, handler); }
-void Router::POST(const std::string &path, Handler handler) { this->routes[path] = std::make_unique<Route>(path, HTTP_METHOD::POST, handler); }
-void Router::PUT(const std::string &path, Handler handler) { this->routes[path] = std::make_unique<Route>(path, HTTP_METHOD::PUT, handler); }
-void Router::DELETE(const std::string &path, Handler handler) { this->routes[path] = std::make_unique<Route>(path, HTTP_METHOD::DELETE, handler); }
+void Router::GET(const std::string &path, Handler handler) {
+  add_route(*this, path, HTTP_METHOD::GET, std::move(handler));
+}
+
+void Router::POST(const std::string &path, Handler handler) {
+  add_route(*this, path, HTTP_METHOD::POST, std::move(handler));
+}
+
+void Router::PUT(const std::string &path, Handler handler) {
+  add_route(*this, path, HTTP_METHOD::PUT, std::move(handler));
+}
+
+void Router::DELETE(const std::string &path, Handler handler) {
+  add_route(*this, path, HTTP_METHOD::DELETE, std::move(handler));
+}
